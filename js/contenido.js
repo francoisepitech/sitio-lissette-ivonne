@@ -52,7 +52,7 @@ window.CONTENIDO = {
         "foto-06": "Foto: Victor Escuin Borràs",
       },
       // Nombre minimum de cases : les cases manquantes s'affichent "Foto por venir"
-      minimo: 6,
+      minimo: 0, // remettre 6 pour afficher des cases « Foto por venir »
     },
   },
 };

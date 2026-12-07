@@ -1,51 +1,74 @@
-# Portfolio Lissette Ivonne | Actriz & Profesora de Danza
+# Portfolio Lissette Ivonne — Actriz & Profesora de Danza
 
-Site portfolio interactif et responsive pour Lissette Ivonne, construit avec HTML5, Tailwind CSS (CDN), et JavaScript natif.
+Site vitrine en HTML / CSS / JavaScript simple, sans framework. Style « affiche » rouge et crème
+(design system **Lissette Ivonne** sur Claude).
 
-## 🚀 Lancement en local
+## Voir le site en local
 
-Pour tester et prévisualiser le site sur votre machine sans problème de chargement des ressources médias (images / vidéos), vous pouvez utiliser un serveur local léger.
-
-### Option 1 : Avec Node.js (`npx`) — *Recommandé*
-Ouvrez votre terminal dans le dossier du projet et exécutez :
+Double-cliquer sur `index.html` suffit. Pour un rendu identique au site en ligne (vidéos, Calendly) :
 
 ```bash
-npx serve .
-```
-> Le site sera accessible à l'adresse `http://localhost:3000`.
-
-### Option 2 : Avec Python 3
-Si vous avez Python installé sur votre système :
-
-```bash
+npx serve .            # puis http://localhost:3000
+# ou
 python -m http.server 8000
 ```
-> Le site sera accessible à l'adresse `http://localhost:8000`.
 
-### Option 3 : Visual Studio Code (Extension)
-1. Installez l'extension **Live Server** dans VS Code.
-2. Ouvrez le fichier `index.html`.
-3. Cliquez sur **« Go Live »** en bas à droite de la fenêtre.
-
----
-
-## 📁 Structure du projet
+## Structure
 
 ```text
 .
-├── index.html                  # Fichier HTML principal
-├── README.md                   # Documentation du projet
-└── img/                        # Fichiers médias (Photos & Vidéos)
-    ├── FOTO PRIMER PLANO- LISSETTE.jpeg
-    ├── FOTO CUERPO ENTERO- LISSETTE.jpeg
-    ├── LATIN REEL BAILANDO.MOV
-    └── foto theatre 1.jpeg ... foto theatre 10.jpeg
+├── index.html               # page principale : affiche, sobre mí, escena, danza, ficha, contacto
+├── clases-danza.html        # cours de danse + réservation Calendly
+├── css/site.css             # TOUT le style (couleurs, tailles : variables en haut du fichier)
+├── js/contenido.js          # ← à modifier : lien du reel, légendes, ordre des photos
+├── js/site.js               # comportements (menu, galeries, visionneuse, vidéos)
+├── img/                     # PHOTOS ORIGINALES (on dépose ici, on ne les met pas en ligne)
+│   ├── perfil/  teatro/  danza/  videos/
+├── media/                   # versions web générées automatiquement (ne pas modifier)
+├── tools/optimizar-medios.py
+├── CV-ACTRIZ-LISSETTE-IVONNE-2026.pdf
+└── _anciennes-versions/     # ancien site et essais (peut être supprimé)
 ```
 
----
+## Ajouter des photos ou des vidéos
 
-## 🛠️ Technologies
-- **HTML5** & **JavaScript ES6+**
-- **Tailwind CSS** (via CDN)
-- **FontAwesome 6** (Icônes)
-- **Google Fonts** (Cinzel, Montserrat)
+1. Déposer le fichier original dans le bon dossier de `img/` (`teatro`, `danza`, `perfil`, `videos`).
+2. Lancer :
+   ```bash
+   python tools/optimizar-medios.py
+   ```
+   (nécessite `pip install pillow`, et `ffmpeg` pour les vidéos)
+3. C'est tout : les galeries **Escena** (`img/teatro/`) et **En la pista** (`img/danza/`) se
+   remplissent toutes seules. Pour la légende, l'ordre ou masquer une photo : `js/contenido.js`.
+
+Le script crée pour chaque photo 3 tailles WebP (800 / 1600 / 2400 px) : le téléphone charge la
+petite, l'écran large la grande. Les vidéos sont converties en MP4 1080p (~8 Mo au lieu de 85 Mo).
+
+### Emplacements prévus
+
+| Emplacement | Fichier à déposer | Cadrage conseillé |
+|---|---|---|
+| Vidéo de la section Danza | `img/danza/reel danza.mov` (ou .mp4) | 4:5 ou vertical, 10–20 s, boucle sans son |
+| Galerie danse | n'importe quelle photo dans `img/danza/` | libre, ≥ 1600 px |
+| Galerie théâtre | n'importe quelle photo dans `img/teatro/` | 3:2 horizontal idéal, ≥ 2400 px |
+| Trio casting (primer plano / plano medio / cuerpo entero) | remplacer les fichiers dans `index.html`, section `#ficha` | vertical 3:4, même lumière |
+
+Tant qu'une photo manque, un cadre « Foto por venir » s'affiche. Pour ne plus les montrer dans la
+galerie danse : `minimo: 0` dans `js/contenido.js`.
+
+**Noms de fichiers** : sujet + numéro, sans accents (`la-cierva-01.jpg`). Noter le photographe
+dans `credito` de `js/contenido.js`.
+
+## À compléter
+
+- [ ] Biographie (section « Sobre mí », `index.html`, commentaire `TEXTE À COMPLÉTER`)
+- [ ] Email, Instagram, agence (section « Contacto » : remplir les `href=""`, les lignes vides restent cachées)
+- [ ] Textes des 3 styles de danse dans `clases-danza.html` (à vérifier)
+- [ ] Vidéo de danse (`img/danza/`)
+- [ ] Une fois en ligne : remplacer les chemins `og:image` par l'adresse complète du site
+  (`https://…/media/perfil/…`) pour que l'aperçu fonctionne sur WhatsApp.
+
+## Mettre en ligne
+
+Envoyer tout le dossier **sauf** `img/`, `tools/` et `_anciennes-versions/` (Netlify, GitHub Pages,
+OVH…). Le site ne dépend que de Google Fonts et de Calendly.

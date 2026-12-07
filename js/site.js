@@ -314,6 +314,50 @@
     );
   }
 
+  /* ---------- Téléphone / tablette : défilement libre, enchaînement en fin de section ----------
+     On fait défiler normalement. Quand on s'arrête alors que la frontière entre deux sections
+     est à l'écran et que la section suivante en occupe déjà une bonne part (SEUIL), la page
+     glisse en douceur jusqu'à elle. En remontant, c'est la même chose vers la section précédente.
+     Partout ailleurs (au milieu d'une section, d'une galerie…), rien ne bouge. */
+  const SEUIL = 0.3; // 0.3 = la section suivante doit occuper au moins 30 % de l'écran
+  if (!finePointer && !reduceMotion && pages.length > 1) {
+    let lastY = window.scrollY, dir = 1, touching = false, auto = false, timer = 0, autoTimer = 0;
+    const topsT = () => pages.map((p) => p.getBoundingClientRect().top + window.scrollY);
+
+    const settle = () => {
+      if (touching || auto || $(".modal.is-open") || $(".nav.is-open")) return;
+      const y = window.scrollY, vh = window.innerHeight, T = topsT();
+      // une frontière entre deux sections est-elle visible ?
+      const k = T.findIndex((t, i) => i > 0 && t > y + 1 && t < y + vh - 1);
+      if (k < 0) return;                              // au milieu d'une section : défilement normal
+      const b = T[k] - y;                             // hauteur de la frontière dans l'écran
+      let target;
+      if (dir > 0) {
+        if (b > vh * (1 - SEUIL)) return;             // la suite est à peine visible : on ne fait rien
+        target = T[k];                                // → début de la section suivante
+      } else {
+        if (b < vh * SEUIL) return;                   // la section précédente est à peine visible
+        const prev = T[k - 1];
+        target = T[k] - prev > vh ? T[k] - vh : prev; // → fin (section haute) ou début de la précédente
+      }
+      if (Math.abs(target - y) < 2) return;
+      auto = true;
+      window.scrollTo({ top: target, behavior: "smooth" });
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(() => { auto = false; lastY = window.scrollY; }, 1000);
+    };
+
+    window.addEventListener("touchstart", () => { touching = true; auto = false; }, { passive: true });
+    window.addEventListener("touchend", () => { touching = false; }, { passive: true });
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY;
+      if (!auto && Math.abs(y - lastY) > 1) dir = y > lastY ? 1 : -1;
+      lastY = y;
+      clearTimeout(timer);
+      timer = setTimeout(settle, 160); // attend la fin de l'élan du doigt
+    }, { passive: true });
+  }
+
   /* ---------- Apparition au défilement ---------- */
   const reveals = $$(".reveal");
   if (reduceMotion || !("IntersectionObserver" in window)) {

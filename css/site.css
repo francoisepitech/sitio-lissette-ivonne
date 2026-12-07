@@ -54,9 +54,10 @@ html { scroll-behavior: smooth; }
 /* ---------- Défilement « page par page » (comme la V1) ----------
    La page se cale sur le haut de chaque section. Une section plus haute que
    l'écran (galerie) se lit librement, puis le calage reprend à la suivante. */
-/* Uniquement sur grand écran : sur téléphone, le calage obligatoire fait sauter
-   les sections plus hautes que l'écran (galeries). */
-@media (min-width: 961px) and (min-height: 640px) {
+/* Uniquement sur ordinateur (souris / pavé tactile). Sur téléphone et tablette,
+   le défilement est libre et js/site.js n'enchaîne vers la section suivante
+   qu'en fin de section. */
+@media (min-width: 961px) and (min-height: 640px) and (hover: hover) and (pointer: fine) {
   html { scroll-snap-type: y mandatory; }
 }
 .poster,
@@ -231,6 +232,9 @@ em, .italic { font-style: italic; }
     transition: transform 0.4s var(--ease), visibility 0.4s;
   }
   .nav.is-open { transform: none; visibility: visible; }
+  /* menu plus haut que l'écran (téléphone à l'horizontale) : il défile */
+  .nav { max-height: calc(100svh - var(--header-h)); overflow-y: auto; overscroll-behavior: contain; }
+  @media (max-height: 560px) { .nav { gap: 0.4rem; padding-top: var(--space-4); padding-bottom: var(--space-6); } }
   .nav a { font-size: 1.5rem; letter-spacing: 0.14em; }
   .site-header:has(.nav.is-open) { background: var(--red-deep); }
 }

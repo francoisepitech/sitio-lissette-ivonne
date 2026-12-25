@@ -97,7 +97,10 @@
     }));
 
     const frag = document.createDocumentFragment();
-    items.forEach((item, idx) => {
+    // data-apercu="3" : n'afficher que les premières photos sur la page (la visionneuse garde tout)
+    const apercu = Number(el.dataset.apercu || 0);
+    const visibles = apercu ? items.slice(0, apercu) : items;
+    visibles.forEach((item, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "gallery-item reveal";
@@ -117,7 +120,7 @@
       frag.appendChild(btn);
     });
 
-    const min = Number(conf.minimo || 0);
+    const min = apercu ? 0 : Number(conf.minimo || 0);
     for (let k = items.length; k < min; k++) {
       const ph = document.createElement("div");
       ph.className = "gallery-item slot is-empty ratio-4-5";
@@ -126,6 +129,24 @@
       frag.appendChild(ph);
     }
     el.appendChild(frag);
+  });
+
+  /* ---------- Bouton « Ver todas las fotos » ----------
+     Ouvre la visionneuse sur toutes les photos de la galerie, ou, si une page est indiquée
+     dans js/contenido.js (galerias.<nom>.pagina), mène à cette page. */
+  $$("[data-ver-galeria]").forEach((btn) => {
+    const name = btn.dataset.verGaleria;
+    const conf = CONTENIDO.galerias[name] || {};
+    const total = (lightboxSets[name] || []).length;
+    const grid = $('[data-galeria="' + name + '"]');
+    const shown = grid ? grid.children.length : 0;
+    const box = btn.closest(".gallery-more") || btn;
+    if (!conf.pagina && total <= shown) { box.hidden = true; return; }
+    if (!conf.pagina) btn.textContent += " (" + total + ")";
+    btn.addEventListener("click", () => {
+      if (conf.pagina) window.location.href = conf.pagina;
+      else openLightbox(name, 0);
+    });
   });
 
   /* ---------- Bandeau photo : flèches ---------- */
@@ -211,150 +232,214 @@
       .observe(v);
   });
 
-  /* ---------- Défilement page par page, lent et doux (ordinateur) ----------
-     La molette, PageDown/PageUp/Espace et les liens du menu amènent en douceur
-     au début de la section suivante. Une section plus haute que l'écran
-     (galerie) se lit normalement jusqu'à son bas avant de passer à la suivante.
-     Sur téléphone/tablette, c'est le calage natif du navigateur (CSS). */
-  const DUREE = 700; // ms — augmenter pour plus lent, diminuer pour plus vif
-  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const panelMode = window.matchMedia("(min-width: 961px) and (min-height: 640px)");
+  /* ---------- Défilement section par section (souris, pavé tactile, écran tactile, clavier) ----------
+     Un geste = une section : la page glisse en douceur jusqu'au début de la section suivante
+     (ou précédente). Un petit geste involontaire ne déclenche rien (SEUIL_*), et l'élan d'un
+     pavé tactile ne fait jamais sauter plus d'une section. Pour aller vite, on enchaîne :
+     un nouveau geste pendant le glissement le prolonge jusqu'à la section d'après, sans à-coup.
+     Une section plus haute que l'écran (téléphone, galerie) se lit normalement ; dès que le geste
+     dépasse son bord, la page enchaîne sur la section voisine (jamais de retour en arrière). */
+  const DUREE = 900;        // ms — durée du glissement (plus grand = plus lent et plus doux)
+  const SEUIL_ROUE = 60;    // px cumulés à la molette / au pavé tactile avant de changer de section
+  const SEUIL_DOIGT = 45;   // px à parcourir du doigt (ou un geste vif)
+  const FIN_GESTE = 220;    // ms sans événement molette = fin du geste (et de son élan)
+  const ECART_MIN = 300;    // ms minimum entre deux sections enchaînées
   const pages = $$(".poster, .section, .page-hero");
-  if (finePointer && !reduceMotion && pages.length > 1) {
-    const syncMode = () => document.documentElement.classList.toggle("js-snap", panelMode.matches);
-    syncMode();
-    panelMode.addEventListener("change", syncMode);
-    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    let animating = false;
-    let quietUntil = 0;
-    let quietMax = 0;
-
-    const maxY = () => document.documentElement.scrollHeight - window.innerHeight;
+  if (!reduceMotion && pages.length > 1) {
+    document.documentElement.classList.add("js-snap"); // le script remplace le calage CSS
+    const busy = () => $(".modal.is-open") || $(".nav.is-open");
+    const vh = () => window.innerHeight;
+    const maxY = () => document.documentElement.scrollHeight - vh();
     const tops = () => pages.map((p) => p.getBoundingClientRect().top + window.scrollY);
+    let animating = false, frame = 0, anim = null, goal = 0, lastStep = -1e9;
+    let lastY = window.scrollY, dir = 1, timer = 0, mouseDown = false, from = null; // défilement libre
 
-    function animateTo(y) {
-      y = Math.max(0, Math.min(maxY(), Math.round(y)));
-      const from = window.scrollY;
-      if (Math.abs(y - from) < 2) return;
-      animating = true;
-      const t0 = performance.now();
-      const step = (now) => {
-        const t = Math.min(1, (now - t0) / DUREE);
-        window.scrollTo(0, from + (y - from) * ease(t));
-        if (t < 1) requestAnimationFrame(step);
-        else {
-          animating = false;
-          const end = performance.now();
-          quietUntil = end + 120;   // petite pause après l'arrivée
-          quietMax = end + 350;     // jamais plus longtemps que ça
-        }
+    // Courbe douce (départ et arrivée en douceur) qui garde la vitesse acquise si on la prolonge
+    function sample(now) {
+      const { p0, v0, p1, t0, d } = anim;
+      const s = Math.min(1, (now - t0) / d), s2 = s * s, s3 = s2 * s;
+      return {
+        s,
+        p: (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * d * v0 + (3 * s2 - 2 * s3) * p1,
+        v: ((6 * s2 - 6 * s) * p0 + (3 * s2 - 4 * s + 1) * d * v0 + (6 * s - 6 * s2) * p1) / d,
       };
-      requestAnimationFrame(step);
     }
+    // v0 : vitesse du défilement déjà en cours (px/ms), pour enchaîner sans à-coup
+    function animateTo(y, duree = DUREE, v0 = 0) {
+      y = Math.max(0, Math.min(maxY(), Math.round(y)));
+      const now = performance.now();
+      const p = window.scrollY;
+      const v = Math.sign(v0) === Math.sign(y - p) ? Math.max(-2, Math.min(2, v0)) : 0;
+      const cur = anim ? sample(now) : { p, v };
+      clearTimeout(timer);
+      if (Math.abs(y - cur.p) < 2 && !anim) return;
+      goal = y;
+      anim = { p0: cur.p, v0: cur.v, p1: y, t0: now, d: duree };
+      if (animating) return; // la boucle en cours suit la nouvelle cible
+      animating = true;
+      const step = (t) => {
+        const c = sample(t);
+        window.scrollTo(0, c.p);
+        if (c.s < 1) frame = requestAnimationFrame(step);
+        else { animating = false; anim = null; lastY = window.scrollY; from = null; } // arrivé : rien à caler
+      };
+      frame = requestAnimationFrame(step);
+    }
+    const base = () => (animating ? goal : window.scrollY); // d'où partir : la cible en cours, s'il y en a une
 
-    // Renvoie la cible, ou null si le défilement normal doit s'appliquer
-    function target(dir, delta) {
-      const y = window.scrollY, vh = window.innerHeight, T = tops();
+    // Où aller dans la direction dir depuis y ; null = défilement normal (dans une section haute)
+    function target(dir, delta, y = base()) {
+      const h = vh(), T = tops();
       let i = 0;
       T.forEach((top, k) => { if (top <= y + 2) i = k; });
       const top = T[i];
-      const bottom = i + 1 < T.length ? T[i + 1] : maxY() + vh;
-      const tall = bottom - top > vh + 2; // section plus haute que l'écran (rare sur ordinateur)
+      const bottom = i + 1 < T.length ? T[i + 1] : maxY() + h;
+      const tall = bottom - top > h + 2;
       if (dir > 0) {
-        if (tall && y + vh < bottom - 2) {           // section haute, pas encore en bas
-          return y + vh + delta < bottom ? null : bottom - vh;
-        }
+        if (tall && y + h + delta < bottom - 2) return null; // il reste à lire en dessous
         return i + 1 < T.length ? T[i + 1] : maxY();
       }
-      if (y > top + 2) {                      // remonter dans la section
-        return tall && y - delta > top ? null : top;
+      if (y > top + 2) {
+        if (!tall) return top;
+        if (y - delta > top) return null;                    // il reste à lire au-dessus
       }
       if (i === 0) return 0;
       const prevTop = T[i - 1];
-      return top - prevTop > vh + 2 ? top - vh : prevTop; // section haute : arriver par son bas
+      return top - prevTop > h + 2 ? top - h : prevTop; // section haute : arriver par son bas
     }
 
+    // Change de section, au plus une fois tous les ECART_MIN ms
+    function go(t, v0 = 0) {
+      const now = performance.now();
+      if (animating && Math.abs(t - goal) > 2 && now - lastStep < ECART_MIN) return;
+      lastStep = now;
+      animateTo(t, DUREE, v0);
+    }
+    const isStep = (t) => Math.abs(t - base()) > vh() / 2; // un simple ajustement au bord ne demande pas de seuil
+
+    /* Molette et pavé tactile */
+    let wheelSum = 0, wheelLast = 0, wheelAbs = 0, wheelLocked = false, pad = false, wheelV = 0, wheelVAt = 0;
     window.addEventListener("wheel", (e) => {
-      if (!panelMode.matches || e.ctrlKey || Math.abs(e.deltaY) < 3 || $(".modal.is-open")) return;
+      if (e.ctrlKey || !e.deltaY || busy()) return;
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // geste horizontal (bandeau photo)
       const now = performance.now();
-      if (animating || now < quietUntil) {
-        e.preventDefault();
-        // absorbe la fin d'inertie du pavé tactile, sans jamais bloquer longtemps
-        if (!animating) quietUntil = Math.min(quietMax, now + 120);
+      const delta = e.deltaMode ? 100 : Math.abs(e.deltaY); // Firefox : lignes / pages
+      // Nouveau geste : après une pause, à chaque cran de souris, ou quand le pavé tactile
+      // accélère de nouveau (son élan, lui, ne fait que ralentir)
+      const cran = e.deltaMode !== 0 ||
+        (e.wheelDeltaY && e.wheelDeltaY % 120 === 0 && e.wheelDeltaY !== -3 * e.deltaY); // -3 : pavé tactile Mac
+      const gap = now - wheelLast, pause = gap > FIN_GESTE;
+      pad = !cran || (pad && !pause); // un geste de pavé tactile le reste jusqu'à la pause (son élan peut imiter un cran)
+      const fresh = pause || (cran && !pad) || (delta >= 40 && delta > wheelAbs * 1.3);
+      wheelLast = now; wheelAbs = delta;
+      if (fresh) { wheelSum = 0; wheelLocked = false; }
+      const dir = Math.sign(e.deltaY);
+      const t = wheelLocked ? undefined : target(dir, delta);
+      if (t === null && !animating) { // lecture d'une section haute : défilement normal
+        wheelSum = 0; wheelV = (dir * delta) / Math.max(16, gap); wheelVAt = now;
         return;
       }
-      const dir = Math.sign(e.deltaY);
-      const t = target(dir, Math.abs(e.deltaY));
-      if (t === null) return;
       e.preventDefault();
-      animateTo(t);
+      if (t == null) return; // élan d'un geste déjà utilisé
+      if (Math.sign(wheelSum) !== dir) wheelSum = 0;
+      wheelSum += dir * delta;
+      if (isStep(t) && Math.abs(wheelSum) < SEUIL_ROUE) return;
+      wheelLocked = true;
+      go(t, now - wheelVAt < 100 ? wheelV : 0);
     }, { passive: false });
 
-    window.addEventListener("keydown", (e) => {
-      if (!panelMode.matches || $(".modal.is-open") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      const keys = { PageDown: 1, PageUp: -1, " ": e.shiftKey ? -1 : 1 };
-      const dir = keys[e.key];
-      if (!dir) return;
+    /* Écran tactile : le doigt tire légèrement la page, puis elle glisse à la section voisine.
+       Pendant un glissement, un nouveau geste l'emmène à la section d'après. */
+    let touch = null;
+    window.addEventListener("touchstart", (e) => {
+      touch = e.touches.length === 1 && !busy()
+        ? { x: e.touches[0].clientX, y: e.touches[0].clientY, from: window.scrollY, t: performance.now(), mode: null }
+        : null;
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+      if (!touch) return;
+      const dx = e.touches[0].clientX - touch.x, dy = touch.y - e.touches[0].clientY;
+      if (!touch.mode) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        const dir = Math.sign(dy);
+        const t = Math.abs(dx) > Math.abs(dy) ? null : target(dir, Math.abs(dy));
+        if (animating) touch.mode = t === null ? "lock" : "page";
+        else touch.mode = t === null || Math.abs(t - touch.from) < 2 ? "native" : "page";
+        touch.dir = dir; touch.to = t; touch.pull = !animating;
+      }
+      if (touch.mode === "native") return;
       e.preventDefault();
-      if (animating) return;
-      const t = target(dir, window.innerHeight * 0.9);
-      animateTo(t === null ? window.scrollY + dir * window.innerHeight * 0.9 : t);
+      if (touch.pull && touch.mode === "page" && Math.sign(dy) === touch.dir) window.scrollTo(0, touch.from + dy * 0.25);
+    }, { passive: false });
+    window.addEventListener("touchend", (e) => {
+      const tc = touch; touch = null;
+      if (from !== null && !animating) { clearTimeout(timer); timer = setTimeout(settle, 180); } // doigt relevé sans élan
+      if (!tc || tc.mode !== "page") return;
+      const dy = tc.y - e.changedTouches[0].clientY;
+      const speed = Math.abs(dy) / (performance.now() - tc.t);
+      const enough = Math.sign(dy) === tc.dir && (Math.abs(dy) > SEUIL_DOIGT || (Math.abs(dy) > 25 && speed > 0.4));
+      if (enough || (tc.pull && !isStep(tc.to))) go(tc.to);
+      else if (tc.pull) animateTo(tc.from, 300); // geste trop petit : retour en place
+    });
+    window.addEventListener("touchcancel", () => { if (touch && touch.pull && touch.mode === "page") animateTo(touch.from, 300); touch = null; });
+
+    /* Clavier */
+    window.addEventListener("keydown", (e) => {
+      if (busy() || /INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName) || e.target.isContentEditable) return;
+      const keys = { PageDown: 1, PageUp: -1, ArrowDown: 1, ArrowUp: -1, " ": e.shiftKey ? -1 : 1 };
+      const dir = keys[e.key];
+      if (!dir || e.altKey || e.ctrlKey || e.metaKey) return;
+      const step = e.key.startsWith("Arrow") ? 80 : vh() * 0.9;
+      const t = target(dir, step);
+      if (t === null && !animating) return; // section haute : défilement normal
+      e.preventDefault();
+      if (t !== null) go(t);
     });
 
+    /* Liens du menu (#section) */
     $$('a[href^="#"]').forEach((a) =>
       a.addEventListener("click", (e) => {
         const id = a.getAttribute("href").slice(1);
         const el = id && document.getElementById(id);
-        if (!el || !panelMode.matches) return;
+        if (!el) return;
         e.preventDefault();
         animateTo(el.getBoundingClientRect().top + window.scrollY);
         history.replaceState(null, "", "#" + id);
       })
     );
-  }
 
-  /* ---------- Téléphone / tablette : défilement libre, enchaînement en fin de section ----------
-     On fait défiler normalement. Quand on s'arrête alors que la frontière entre deux sections
-     est à l'écran et que la section suivante en occupe déjà une bonne part (SEUIL), la page
-     glisse en douceur jusqu'à elle. En remontant, c'est la même chose vers la section précédente.
-     Partout ailleurs (au milieu d'une section, d'une galerie…), rien ne bouge. */
-  const SEUIL = 0.3; // 0.3 = la section suivante doit occuper au moins 30 % de l'écran
-  if (!finePointer && !reduceMotion && pages.length > 1) {
-    let lastY = window.scrollY, dir = 1, touching = false, auto = false, timer = 0, autoTimer = 0;
-    const topsT = () => pages.map((p) => p.getBoundingClientRect().top + window.scrollY);
-
+    /* Défilement libre (élan du doigt, ascenseur, Début/Fin…) : si une frontière reste à l'écran,
+       on continue dans le sens du mouvement vers la section voisine */
+    window.addEventListener("mousedown", () => { mouseDown = true; });
+    window.addEventListener("mouseup", () => {
+      mouseDown = false;
+      if (from !== null) { clearTimeout(timer); timer = setTimeout(settle, 180); } // ascenseur relâché
+    });
     const settle = () => {
-      if (touching || auto || $(".modal.is-open") || $(".nav.is-open")) return;
-      const y = window.scrollY, vh = window.innerHeight, T = topsT();
-      // une frontière entre deux sections est-elle visible ?
-      const k = T.findIndex((t, i) => i > 0 && t > y + 1 && t < y + vh - 1);
-      if (k < 0) return;                              // au milieu d'une section : défilement normal
-      const b = T[k] - y;                             // hauteur de la frontière dans l'écran
-      let target;
-      if (dir > 0) {
-        if (b > vh * (1 - SEUIL)) return;             // la suite est à peine visible : on ne fait rien
-        target = T[k];                                // → début de la section suivante
-      } else {
-        if (b < vh * SEUIL) return;                   // la section précédente est à peine visible
+      if (touch || mouseDown) return; // doigt ou ascenseur encore tenus : on attend qu'ils lâchent
+      const start = from; from = null; // position au début de ce défilement libre
+      if (animating || busy()) return;
+      const y = window.scrollY, h = vh(), T = tops();
+      if (y >= maxY() - 1 || T.some((t) => Math.abs(t - y) < 2)) return; // déjà calé
+      const k = T.findIndex((t, i) => i > 0 && t > y + 1 && t < y + h - 1);
+      if (k >= 0) {
         const prev = T[k - 1];
-        target = T[k] - prev > vh ? T[k] - vh : prev; // → fin (section haute) ou début de la précédente
+        animateTo(dir > 0 ? T[k] : T[k] - prev > h ? T[k] - h : prev); // précédente : par son bas si elle est haute
+        return;
       }
-      if (Math.abs(target - y) < 2) return;
-      auto = true;
-      window.scrollTo({ top: target, behavior: "smooth" });
-      clearTimeout(autoTimer);
-      autoTimer = setTimeout(() => { auto = false; lastY = window.scrollY; }, 1000);
+      // L'élan a franchi de peu le début d'une section (ou le bas, en remontant) : on s'y cale
+      const lines = dir > 0 ? T : T.slice(1).map((t) => t - h);
+      const crossed = lines.find((l) => (dir > 0 ? start < l - 1 && y > l : start > l + 1 && y < l) && Math.abs(y - l) < h / 2);
+      if (start !== null && crossed !== undefined) animateTo(crossed);
     };
-
-    window.addEventListener("touchstart", () => { touching = true; auto = false; }, { passive: true });
-    window.addEventListener("touchend", () => { touching = false; }, { passive: true });
     window.addEventListener("scroll", () => {
       const y = window.scrollY;
-      if (!auto && Math.abs(y - lastY) > 1) dir = y > lastY ? 1 : -1;
+      if (animating || Math.abs(y - lastY) < 1) { lastY = y; return; } // mouvement du script, pas de l'utilisateur
+      if (from === null) from = lastY;
+      dir = y > lastY ? 1 : -1;
       lastY = y;
       clearTimeout(timer);
-      timer = setTimeout(settle, 160); // attend la fin de l'élan du doigt
+      timer = setTimeout(settle, 180); // attend la fin de l'élan
     }, { passive: true });
   }
 

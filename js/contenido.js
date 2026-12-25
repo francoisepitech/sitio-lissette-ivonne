@@ -14,16 +14,20 @@ window.CONTENIDO = {
 
   galerias: {
     teatro: {
+      // Plus tard : nom d'une page galerie (ex. "galeria-escena.html") → le bouton
+      // « Ver todas las fotos » y mènera. Vide = il ouvre la visionneuse.
+      pagina: "",
       // Identifiants = nom du fichier dans media/ sans la taille (voir media/manifest.json)
       ocultar: [],
       // Ordre d'affichage (les photos non listées s'ajoutent à la fin)
+      // Les 5 premières s'affichent sur la page d'accueil : les choisir verticales
       orden: [
         "foto-theatre-03",
         "foto-theatre-01",
         "foto-theatre-07",
         "foto-theatre-10",
-        "foto-theatre-02",
         "foto-theatre-08",
+        "foto-theatre-02",
         "foto-theatre-04",
         "foto-theatre-05",
         "foto-theatre-09",

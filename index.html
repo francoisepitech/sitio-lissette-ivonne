@@ -1,23 +1,43 @@
 <!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lissette Ivonne — Actriz &amp; profesora de danza</title>
+    <link rel="canonical" href="v2/index.html" />
+    <!-- La V1 est désactivée : cette adresse mène à la V2 -->
+    <script>location.replace("v2/index.html" + location.hash);</script>
+    <meta http-equiv="refresh" content="0; url=v2/index.html" />
+  </head>
+  <body style="background: #d10a17">
+    <a href="v2/index.html" style="color: #f4efe4">Lissette Ivonne</a>
+  </body>
+</html>
+
+<!-- ===================== V1 DÉSACTIVÉE =====================
+Pour la réactiver : supprimer tout ce qui précède, cette note et la dernière ligne du fichier,
+puis remplacer partout "-- >" par "--" suivi de ">" (un commentaire HTML ne peut pas en contenir un autre).
+
+<!doctype html>
 <html lang="es" class="overflow-x-hidden">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>Lissette Ivonne | Actriz & Profesora de Danza</title>
-    <!-- Google Fonts -->
+    <!-- Google Fonts -- >
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap"
       rel="stylesheet"
     />
-    <!-- FontAwesome Icons -->
+    <!-- FontAwesome Icons -- >
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
-    <!-- Tailwind CSS -->
+    <!-- Tailwind CSS -- >
     <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
@@ -208,7 +228,7 @@
   </head>
 
   <body class="bg-black text-white">
-    <!-- BOUTON VERS LA V2 -->
+    <!-- BOUTON VERS LA V2 -- >
     <a
       href="v2/index.html"
       class="btn-sec fixed top-5 right-5 sm:top-6 sm:right-8 z-50 px-6 py-2.5 text-base font-bold uppercase tracking-wider"
@@ -217,7 +237,7 @@
       Ver V2
     </a>
 
-    <!-- NAVIGATION PAR POINTS (À GAUCHE) -->
+    <!-- NAVIGATION PAR POINTS (À GAUCHE) -- >
     <nav class="fixed left-6 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-3">
       <a
         href="#hero"
@@ -245,9 +265,9 @@
       ></a>
     </nav>
 
-    <!-- CONTENEUR SCROLL SNAP -->
+    <!-- CONTENEUR SCROLL SNAP -- >
     <main class="snap-container" id="main-container">
-      <!-- ================= SECTION 1 : HERO ================= -->
+      <!-- ================= SECTION 1 : HERO ================= -- >
       <section
         id="hero"
         class="snap-section flex flex-col justify-between px-6 sm:px-16 py-12 relative overflow-hidden"
@@ -270,7 +290,7 @@
         <div
           class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center h-full my-auto max-w-7xl mx-auto w-full"
         >
-          <!-- Left Info -->
+          <!-- Left Info -- >
           <div class="lg:col-span-7 flex flex-col items-start gap-6">
             <span class="hero-tag inline-block">
               Actriz & Profesora de Danza
@@ -290,7 +310,7 @@
               conexión entre todos.
             </p>
 
-            <!-- Action Buttons -->
+            <!-- Action Buttons -- >
             <div class="flex flex-wrap gap-4 pt-2 w-full sm:w-auto">
               <button
                 type="button"
@@ -302,7 +322,7 @@
             </div>
           </div>
 
-          <!-- Right Image Slider -->
+          <!-- Right Image Slider -- >
           <div
             class="lg:col-span-5 w-full max-w-md mx-auto flex justify-center"
           >
@@ -329,12 +349,12 @@
         </div>
       </section>
 
-      <!-- ================= SECTION 2 : UNIVERSO ACTUACIÓN (CARROUSEL EN FOND) ================= -->
+      <!-- ================= SECTION 2 : UNIVERSO ACTUACIÓN (CARROUSEL EN FOND) ================= -- >
       <section
         id="actuacion"
         class="snap-section flex flex-col justify-center items-center px-6 sm:px-16 py-20 relative overflow-hidden"
       >
-        <!-- CARROUSEL EN ARRIÈRE-PLAN -->
+        <!-- CARROUSEL EN ARRIÈRE-PLAN -- >
         <div class="absolute inset-0 z-0 pointer-events-none">
           <img
             src="./img/teatro/foto theatre 1.jpeg"
@@ -358,7 +378,7 @@
           />
         </div>
 
-        <!-- CONTENU AU-DESSUS DU FOND (CENTRÉ) -->
+        <!-- CONTENU AU-DESSUS DU FOND (CENTRÉ) -- >
         <div class="relative z-10 max-w-6xl w-full mx-auto flex justify-center">
           <div class="space-y-6 text-center max-w-2xl mx-auto">
             <h2 class="font-heading text-4xl sm:text-7xl font-bold text-white">
@@ -388,7 +408,7 @@
           </div>
         </div>
 
-        <!-- CONTRÔLES ET INDICATEURS DE POSITION (EN BAS) -->
+        <!-- CONTRÔLES ET INDICATEURS DE POSITION (EN BAS) -- >
         <div
           class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-4 bg-black/40 backdrop-blur-md px-6 py-3 rounded-full border border-white/10 shadow-xl"
         >
@@ -401,7 +421,7 @@
             <i class="fa-solid fa-chevron-left text-sm"></i>
           </button>
 
-          <!-- INDICATEURS DE POSITION DYNAMIQUES -->
+          <!-- INDICATEURS DE POSITION DYNAMIQUES -- >
           <div id="carouselDots" class="flex items-center gap-2"></div>
 
           <button
@@ -415,7 +435,7 @@
         </div>
       </section>
 
-      <!-- ================= SECTION 3 : UNIVERSO DANZA ================= -->
+      <!-- ================= SECTION 3 : UNIVERSO DANZA ================= -- >
       <section
         id="danza"
         class="snap-section flex flex-col justify-center items-center px-6 sm:px-16 py-20 relative overflow-hidden"
@@ -516,7 +536,7 @@
         </div>
       </section>
 
-      <!-- ================= SECTION 4 : FICHA TÉCNICA ================= -->
+      <!-- ================= SECTION 4 : FICHA TÉCNICA ================= -- >
       <section
         id="ficha"
         class="snap-section flex flex-col justify-center items-center px-6 sm:px-16 py-20 relative overflow-hidden"
@@ -620,7 +640,7 @@
       </section>
     </main>
 
-    <!-- Modal Video -->
+    <!-- Modal Video -- >
     <div
       id="video-modal"
       class="fixed inset-0 z-[80] hidden items-center justify-center p-4 sm:p-8"
@@ -661,7 +681,7 @@
       </div>
     </div>
 
-    <!-- JS Modals, Sliders & Scroll Sync -->
+    <!-- JS Modals, Sliders & Scroll Sync -- >
     <script>
       const VIDEO_SRC =
         "https://www.youtube.com/embed/YIZGvzxrJ1w?autoplay=1&si=wx9N0diu6GGeFmFx";
@@ -775,3 +795,4 @@
     </script>
   </body>
 </html>
+-->

@@ -5,7 +5,7 @@ Site vitrine en HTML / CSS / JavaScript simple, sans framework. Style « affiche
 
 ## Voir le site en local
 
-Double-cliquer sur `index.html` suffit. Pour un rendu identique au site en ligne (vidéos, Calendly) :
+Double-cliquer sur `index.html` suffit (il ouvre `v2/index.html`). Pour un rendu identique au site en ligne (vidéos, Calendly) :
 
 ```bash
 npx serve .            # puis http://localhost:3000
@@ -13,12 +13,19 @@ npx serve .            # puis http://localhost:3000
 python -m http.server 8000
 ```
 
+Catalogue des composants : `/storybook.html` sur ce même serveur (ne marche pas en double-cliquant).
+
 ## Structure
 
 ```text
 .
-├── index.html               # page principale : affiche, sobre mí, escena, danza, ficha, contacto
-├── clases-danza.html        # cours de danse + réservation Calendly
+├── index.html               # redirige vers v2/ (l'ancienne V1 y est en commentaire)
+├── clases-danza.html        # idem, vers v2/clases-danza.html
+├── v2/                      # LE SITE
+│   ├── index.html           # page principale : affiche, sobre mí, escena, danza, ficha, contacto
+│   ├── clases-danza.html    # cours de danse + réservation Calendly
+│   └── css/v2.css           # style propre à l'affiche d'accueil
+├── storybook.html           # catalogue des composants, outil interne
 ├── css/site.css             # TOUT le style (couleurs, tailles : variables en haut du fichier)
 ├── js/contenido.js          # ← à modifier : lien du reel, légendes, ordre des photos
 ├── js/site.js               # comportements (menu, galeries, visionneuse, vidéos)
@@ -50,8 +57,8 @@ petite, l'écran large la grande. Les vidéos sont converties en MP4 1080p (~8 M
 |---|---|---|
 | Vidéo de la section Danza | `img/danza/reel danza.mov` (ou .mp4) | 4:5 ou vertical, 10–20 s, boucle sans son |
 | Galerie danse | n'importe quelle photo dans `img/danza/` | libre, ≥ 1600 px |
-| Galerie théâtre | n'importe quelle photo dans `img/teatro/` | 3:2 horizontal idéal, ≥ 2400 px |
-| Trio casting (primer plano / plano medio / cuerpo entero) | remplacer les fichiers dans `index.html`, section `#ficha` | vertical 3:4, même lumière |
+| Galerie théâtre | n'importe quelle photo dans `img/teatro/` | vertical 3:4 pour les 5 premières (accueil), libre ensuite, ≥ 2400 px |
+| Trio casting (primer plano / plano medio / cuerpo entero) | remplacer les fichiers dans `v2/index.html`, section `#ficha` | vertical 3:4, même lumière |
 
 Tant qu'une photo manque, un cadre « Foto por venir » s'affiche. Pour ne plus les montrer dans la
 galerie danse : `minimo: 0` dans `js/contenido.js`.
@@ -61,14 +68,14 @@ dans `credito` de `js/contenido.js`.
 
 ## À compléter
 
-- [ ] Biographie (section « Sobre mí », `index.html`, commentaire `TEXTE À COMPLÉTER`)
+- [ ] Biographie (section « Sobre mí », `v2/index.html`, commentaire `TEXTE À COMPLÉTER`)
 - [ ] Email, Instagram, agence (section « Contacto » : remplir les `href=""`, les lignes vides restent cachées)
-- [ ] Textes des 3 styles de danse dans `clases-danza.html` (à vérifier)
+- [ ] Textes des 3 styles de danse dans `v2/clases-danza.html` (à vérifier)
 - [ ] Vidéo de danse (`img/danza/`)
 - [ ] Une fois en ligne : remplacer les chemins `og:image` par l'adresse complète du site
   (`https://…/media/perfil/…`) pour que l'aperçu fonctionne sur WhatsApp.
 
 ## Mettre en ligne
 
-Envoyer tout le dossier **sauf** `img/`, `tools/` et `_anciennes-versions/` (Netlify, GitHub Pages,
+Envoyer tout le dossier **sauf** `img/`, `tools/`, `storybook.html` et `_anciennes-versions/` (Netlify, GitHub Pages,
 OVH…). Le site ne dépend que de Google Fonts et de Calendly.

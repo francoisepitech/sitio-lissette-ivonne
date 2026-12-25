@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Storybook · Lissette Ivonne</title>
+    <!--
+      Catalogue des composants du site (outil interne, ne pas mettre en ligne).
+      Chaque story charge la vraie page dans une iframe et masque tout sauf le composant :
+      rien n'est recopié ici, le catalogue suit donc toujours le site.
+      Ajouter un composant = ajouter une ligne dans STORIES.
+      Nécessite un serveur local (npx serve .) : en file:// le navigateur bloque l'accès aux pages.
+    -->
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; height: 100vh; display: grid; grid-template-columns: 270px minmax(0, 1fr); font: 15px/1.45 system-ui, sans-serif; color: #3b0710; background: #f4efe4; }
+      nav { overflow-y: auto; padding: 1rem; border-right: 1px solid #d9cfbd; }
+      h1 { font-size: 1.1rem; margin: 0 0 1rem; }
+      h2 { font-size: 0.8rem; margin: 1.2rem 0 0.3rem; text-transform: uppercase; letter-spacing: 0.08em; }
+      nav a { display: block; padding: 0.3rem 0.6rem; border-radius: 4px; color: inherit; text-decoration: none; }
+      nav a:hover { background: #e9e1d1; }
+      nav a[aria-current] { background: #d10a17; color: #f4efe4; }
+      nav a.is-broken::after { content: " (introuvable)"; font-weight: 600; }
+      main { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
+      .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.7rem 1rem; border-bottom: 1px solid #d9cfbd; }
+      .bar code { flex: 1; min-width: 12rem; }
+      #canvas { flex: 1; min-height: 0; overflow: hidden; background: #cfc5b3; }
+      iframe { display: block; border: 0; transform-origin: 0 0; background: #fff; }
+      iframe.is-loading { visibility: hidden; }
+      #error { margin: 0; padding: 1rem; background: #a10812; color: #fff; }
+      details { border-top: 1px solid #d9cfbd; }
+      summary { padding: 0.6rem 1rem; cursor: pointer; }
+      pre { margin: 0; padding: 0 1rem 1rem; max-height: 32vh; overflow: auto; font-size: 13px; }
+      :focus-visible { outline: 2px solid #d10a17; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Composants"><h1>Storybook · Lissette Ivonne</h1></nav>
+    <main>
+      <div class="bar">
+        <strong id="title"></strong>
+        <code id="where"></code>
+        <label>Écran
+          <select id="screen">
+            <option value="1280x800">Ordinateur (1280 × 800)</option>
+            <option value="820x1180">Tablette (820 × 1180)</option>
+            <option value="390x844">Téléphone (390 × 844)</option>
+          </select>
+        </label>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <div id="canvas"><iframe title="Aperçu du composant"></iframe></div>
+      <details><summary>Code HTML</summary><pre><code id="source"></code></pre></details>
+    </main>
+
+    <script>
+      const addClass = (cls) => (doc, el) => el.classList.add(cls);
+      const clickOn = (sel) => (doc) => doc.querySelector(sel).click();
+      // V1 désactivée : const showV1Modal = (doc, el) => el.classList.replace("hidden", "flex");
+
+      // page → [nom, sélecteur dans la page, mise en état facultative]
+      const STORIES = {
+        "v2/index.html": [
+          ["En-tête", ".site-header"],
+          ["En-tête, fond plein", ".site-header", addClass("is-solid")],
+          ["Titre affiche", ".poster-type"],
+          ["Carrousel de portraits", ".hero-portrait"],
+          ["Intro de l'affiche", ".poster-intro"],
+          ["Boutons sur rouge", "#inicio .actions"],
+          ["Boutons sur crème", "#ficha .actions"],
+          ["Bouton sur sombre", "#escena .gallery-more"],
+          ["Titre de section", "#sobre-mi .section-head"],
+          ["Titre et texte", "#sobre-mi .prose"],
+          ["Trois colonnes", "#sobre-mi .cols-3"],
+          ["Photo encadrée et légende", "#danza .split > :last-child"],
+          ["Photo manquante", "#sobre-mi .slot", addClass("is-empty")],
+          ["Aperçu de galerie", "#escena .gallery-preview"],
+          ["Liste de styles", ".list-lines"],
+          ["Ficha : données", ".facts"],
+          ["Ficha : compétences", ".skills"],
+          ["Trio casting", ".casting-trio"],
+          ["Carte vidéo", ".video-card"],
+          ["Grand titre de contact", ".contact-big"],
+          ["Liste de contacts", ".contact-list"],
+          ["Pied de page", ".site-footer"],
+          ["Fenêtre vidéo", "#video-modal", addClass("is-open")],
+          ["Visionneuse photo", "#lightbox", clickOn(".gallery-item")],
+        ],
+        "v2/clases-danza.html": [
+          ["Bandeau de page", ".page-hero > .wrap"],
+          ["Galerie", ".gallery"],
+          ["Étapes", ".steps"],
+          ["Calendrier Calendly", ".calendly-box"],
+        ],
+        /* V1 désactivée
+        "index.html": [
+          ["Navigation par points", "body > nav"],
+          ["Étiquette", ".hero-tag"],
+          ["Bouton principal", "#hero .btn-main"],
+          ["Bouton secondaire", "#actuacion .btn-sec"],
+          ["Carrousel de portraits", ".hero-portrait"],
+          ["Carrousel de fond", "#actuacion"],
+          ["Fond vidéo", "#danza > video"],
+          ["Cartes avec icône", "#danza .grid .grid"],
+          ["Carte des styles", "#danza .card-box.space-y-4"],
+          ["Titre de section", "#ficha .text-center"],
+          ["Ficha", "#ficha .card-box"],
+          ["Fenêtre vidéo", "#video-modal", showV1Modal],
+        ],
+        "clases-danza.html": [
+          ["Barre de navigation", "body > header"],
+          ["Bandeau de page", "body > section"],
+          ["Titre de section", "#reservar .text-center"],
+          ["Galerie", ".grid"],
+          ["Calendrier Calendly", ".card-box"],
+          ["Pied de page", "footer"],
+          ["Visionneuse photo", "#lightbox", clickOn(".gallery-item")],
+        ],
+        */
+      };
+      const GROUPS = {
+        "v2/index.html": "V2 · Accueil",
+        "v2/clases-danza.html": "V2 · Cours",
+        /* V1 désactivée
+        "index.html": "V1 · Accueil",
+        "clases-danza.html": "V1 · Cours",
+        */
+      };
+
+      const $ = (s) => document.querySelector(s);
+      const canvas = $("#canvas"), frame = $("iframe"), screenSize = $("#screen");
+      const links = new Map(); // hash → { page, name, selector, setup, a }
+
+      for (const [page, stories] of Object.entries(STORIES)) {
+        const h = document.createElement("h2");
+        h.textContent = GROUPS[page];
+        $("nav").append(h);
+        for (const [name, selector, setup] of stories) {
+          const a = document.createElement("a");
+          a.href = "#" + encodeURIComponent(page + "/" + name);
+          a.textContent = name;
+          links.set(a.hash, { page, name, selector, setup, a });
+          $("nav").append(a);
+        }
+      }
+
+      function fail(message) {
+        $("#error").textContent = message;
+        $("#error").hidden = !message;
+      }
+
+      // Masque les voisins du composant et de chacun de ses parents ; les fenêtres modales restent utilisables
+      function isolate(doc, el) {
+        for (let n = el; n !== doc.body; n = n.parentElement)
+          for (const s of n.parentElement.children)
+            if (s !== n && !s.matches("#video-modal, #lightbox")) s.style.setProperty("display", "none", "important");
+      }
+
+      function show() {
+        const story = links.get(location.hash) || links.values().next().value;
+        links.forEach(({ a }) => a.removeAttribute("aria-current"));
+        story.a.setAttribute("aria-current", "page");
+        $("#title").textContent = story.name;
+        $("#where").textContent = story.page + " → " + story.selector;
+        $("#source").textContent = "";
+        fail("");
+        frame.classList.add("is-loading");
+        frame.onload = () => {
+          const doc = frame.contentDocument;
+          if (!doc) return fail("Ouvrir le storybook par un serveur local : npx serve . puis /storybook.html");
+          const el = doc.querySelector(story.selector);
+          if (!el) return fail("Composant introuvable dans " + story.page + " : " + story.selector);
+          story.setup?.(doc, el);
+          isolate(doc, el);
+          $("#source").textContent = el.outerHTML;
+          // Les liens quitteraient la page isolée
+          doc.addEventListener("click", (e) => { if (e.target.closest("a")) e.preventDefault(); }, true);
+          frame.classList.remove("is-loading");
+        };
+        // replace() : ne pas remplir l'historique, sinon le bouton Retour ne suit plus le menu
+        frame.contentWindow.location.replace(new URL(story.page, location.href));
+      }
+
+      // Garde la vraie taille d'écran (media queries, vh) et réduit l'aperçu s'il ne tient pas
+      function fit() {
+        const [w, h] = screenSize.value.split("x").map(Number);
+        const scale = Math.min(1, canvas.clientWidth / w, canvas.clientHeight / h);
+        frame.style.width = w + "px";
+        frame.style.height = h + "px";
+        frame.style.transform = `translateX(${(canvas.clientWidth - w * scale) / 2}px) scale(${scale})`;
+      }
+
+      screenSize.addEventListener("change", fit);
+      new ResizeObserver(fit).observe(canvas);
+      window.addEventListener("hashchange", show);
+      show();
+
+      // Contrôle : signale dans le menu les composants dont le sélecteur n'existe plus
+      for (const page of Object.keys(STORIES))
+        fetch(page).then((r) => r.text()).then((html) => {
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          links.forEach((s) => { if (s.page === page && !doc.querySelector(s.selector)) s.a.classList.add("is-broken"); });
+        }).catch(() => {}); // file:// : show() affiche déjà le message
+    </script>
+  </body>
+</html>

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>V2 · Lissette Ivonne — Actriz &amp; profesora de danza</title>
+    <title>Lissette Ivonne — Actriz &amp; profesora de danza</title>
     <meta
       name="description"
       content="Portfolio de Lissette Ivonne, actriz y profesora de danza en España: teatro, audiovisual, bachata, salsa cubana y lady styling. Videobook, ficha técnica y reserva de clases."
@@ -26,8 +26,8 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="../media/perfil/foto-lissette-ivonne-03-1600.webp" />
-    <link rel="stylesheet" href="../css/site.css" />
-    <link rel="stylesheet" href="../v2/css/v2.css?v=7" />
+    <link rel="stylesheet" href="../css/site.css?v=9" />
+    <link rel="stylesheet" href="../v2/css/v2.css?v=8" />
   </head>
 
   <body>
@@ -44,9 +44,9 @@
         <a href="#sobre-mi">Sobre mí</a>
         <a href="#escena">Escena</a>
         <a href="#danza">Danza</a>
-        <a href="#ficha">Ficha</a>
+        <!-- Ficha masquée pour le moment : <a href="#ficha">Ficha</a> -->
         <a href="#contacto">Contacto</a>
-        <a href="../index.html" title="Volver a la versión 1">Versión 1</a>
+        <!-- V1 désactivée : <a href="../index.html" title="Volver a la versión 1">Versión 1</a> -->
         <a class="btn" href="../v2/clases-danza.html">Reservar clase</a>
       </nav>
     </header>
@@ -149,6 +149,7 @@
                   sizes="(max-width: 860px) 100vw, 40vw"
                   width="4000" height="6000"
                   loading="lazy" decoding="async"
+                  style="object-position: center 10%"
                   alt="Lissette Ivonne con chaqueta de cuero negra"
                 />
                 <div class="slot-msg"><strong>Retrato por venir</strong><span>vertical 4:5</span></div>
@@ -183,7 +184,12 @@
           </div>
 
           <!-- Galerie remplie automatiquement avec les photos de img/teatro/ -->
-          <div class="gallery" data-galeria="teatro"></div>
+          <!-- Aperçu : seulement les 5 premières photos (ordre dans js/contenido.js).
+               Le bouton ouvre toutes les photos ; plus tard il pourra mener à une page galerie. -->
+          <div class="gallery gallery-preview" data-galeria="teatro" data-apercu="5" data-sizes="(max-width: 640px) 100vw, (max-width: 960px) 50vw, 20vw"></div>
+          <div class="gallery-more">
+            <button class="btn btn-line" type="button" data-ver-galeria="teatro">Ver todas las fotos</button>
+          </div>
         </div>
       </section>
 
@@ -235,7 +241,7 @@
         </div>
       </section>
 
-      <!-- ===================== 5. FICHA TÉCNICA ===================== -->
+      <!-- ===================== 5. FICHA TÉCNICA (masquée pour le moment) =====================
       <section class="section theme-cream" id="ficha">
         <div class="wrap">
           <div class="section-head reveal">
@@ -256,11 +262,11 @@
             <div><h3>Habilidades</h3><p>Canto, equitación, expresión corporal</p></div>
           </div>
 
-          <!-- Trio casting : gros plan / plan moyen / en pied -->
+          <!-- Trio casting : gros plan / plan moyen / en pied -- >
           <div class="casting-trio">
             <figure class="reveal" style="margin: 0">
               <div class="frame ratio-3-4 slot">
-                <img src="../media/perfil/foto-primer-plano-lissette-800.webp" width="721" height="1080" loading="lazy" decoding="async" alt="Primer plano de Lissette Ivonne" />
+                <img src="../media/perfil/foto-primer-plano-lissette-800.webp" width="721" height="1080" loading="lazy" decoding="async" style="object-position: center 10%" alt="Primer plano de Lissette Ivonne" />
                 <div class="slot-msg"><strong>Primer plano</strong><span>por venir</span></div>
               </div>
               <figcaption class="caption">Primer plano</figcaption>
@@ -319,9 +325,10 @@
           </div>
         </div>
       </section>
+      -->
 
       <!-- ===================== 6. CONTACTO ===================== -->
-      <section class="section theme-red" id="contacto">
+      <section class="section theme-cream" id="contacto">
         <div class="wrap split">
           <div class="col-7 reveal">
             <p class="label" style="margin-bottom: 1.5rem">Contacto</p>
@@ -382,8 +389,8 @@
         });
       });
     </script>
-    <script src="../js/contenido.js"></script>
-    <script src="../js/site.js"></script>
+    <script src="../js/contenido.js?v=9"></script>
+    <script src="../js/site.js?v=9"></script>
     <script>
       /* Carrousel du portrait : un fondu toutes les 5 s, arrêté si l'utilisateur limite les animations */
       (function () {

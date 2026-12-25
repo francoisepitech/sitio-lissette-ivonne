@@ -51,12 +51,10 @@
 
 html { scroll-behavior: smooth; }
 
-/* ---------- Défilement « page par page » (comme la V1) ----------
-   La page se cale sur le haut de chaque section. Une section plus haute que
-   l'écran (galerie) se lit librement, puis le calage reprend à la suivante. */
-/* Uniquement sur ordinateur (souris / pavé tactile). Sur téléphone et tablette,
-   le défilement est libre et js/site.js n'enchaîne vers la section suivante
-   qu'en fin de section. */
+/* ---------- Défilement « page par page » ----------
+   Sans JavaScript : calage CSS natif, sur ordinateur seulement.
+   Avec JavaScript (html.js-snap), js/site.js gère le passage d'une section à l'autre
+   sur tous les supports, avec une transition plus douce. */
 @media (min-width: 961px) and (min-height: 640px) and (hover: hover) and (pointer: fine) {
   html { scroll-snap-type: y mandatory; }
 }
@@ -64,7 +62,6 @@ html { scroll-behavior: smooth; }
 .section,
 .page-hero { scroll-snap-align: start; }
 .site-footer { scroll-snap-align: end; }
-/* Sur ordinateur, js/site.js prend le relais avec une animation plus lente */
 html.js-snap { scroll-snap-type: none; scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
@@ -387,6 +384,28 @@ em, .italic { font-style: italic; }
 }
 .gallery-item:hover img { transform: scale(1.035); }
 
+/* Aperçu de galerie (5 photos verticales) + bouton « Ver todas las fotos » */
+.gallery-preview {
+  columns: auto;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.5vw, 1.25rem);
+}
+.gallery-preview .gallery-item { margin: 0; aspect-ratio: 3 / 4; }
+.gallery-preview .gallery-item img { height: 100%; object-fit: cover; }
+@media (min-width: 641px) and (max-width: 960px) {
+  /* tablette : deux grandes photos, puis trois */
+  .gallery-preview { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .gallery-preview .gallery-item { grid-column: span 2; }
+  .gallery-preview .gallery-item:nth-child(-n+2) { grid-column: span 3; }
+}
+@media (max-width: 640px) {
+  /* téléphone : une grande photo, puis deux par ligne */
+  .gallery-preview { grid-template-columns: 1fr 1fr; }
+  .gallery-preview .gallery-item:first-child { grid-column: 1 / -1; aspect-ratio: 4 / 5; }
+}
+.gallery-more { display: flex; justify-content: center; margin-top: var(--space-10); }
+.gallery-more[hidden] { display: none; }
+
 /* ---------- Ficha ---------- */
 .facts {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -502,10 +521,11 @@ em, .italic { font-style: italic; }
   .lead { font-size: min(var(--fs-lead), 3vh); }
 
   /* Médias limités en hauteur pour tenir dans l'écran */
-  .section .frame.ratio-4-5 { aspect-ratio: auto; height: min(56vh, 44vw); }
+  .section .frame.ratio-4-5 { height: min(66vh, 44vw); max-width: 100%; margin-left: auto; }
+  #danza .frame.ratio-4-5 { aspect-ratio: 2 / 3; height: min(68vh, 60vw); } /* photo entière */
+  #danza .split > :last-child { width: fit-content; margin-left: auto; }    /* légende sous la photo */
   .section .frame.ratio-16-9 { max-height: 58vh; }
   .casting-trio { margin-top: clamp(1.25rem, 4vh, 3rem); }
-  .casting-trio .frame { aspect-ratio: auto; height: 33vh; }
   .facts > div { padding-top: clamp(0.6rem, 2vh, 1.5rem); padding-bottom: clamp(0.6rem, 2vh, 1.5rem); }
   .skills { margin-top: clamp(1rem, 3vh, 2.5rem); }
   .cols-3 { margin-top: clamp(1rem, 4vh, 4rem) !important; }
@@ -531,6 +551,10 @@ em, .italic { font-style: italic; }
   .gallery-strip .gallery-item { flex: none; width: auto; height: 100%; margin: 0; scroll-snap-align: start; }
   .gallery-strip .gallery-item img { width: auto; height: 100%; }
   .strip-nav { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+
+  /* Aperçu de galerie : tient dans la hauteur de l'écran */
+  .gallery-preview .gallery-item { max-height: 36vh; }
+  .gallery-more { margin-top: clamp(1rem, 3vh, 2.5rem); }
 }
 .strip-nav { display: none; }
 .strip-btn {
